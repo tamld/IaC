@@ -104,7 +104,23 @@ docker compose up -d
 Add this single line to `/etc/rsyslog.d/50-victorialogs.conf` on any Linux node or container:
 ```rsyslog
 *.* action(type="omfwd" target="10.0.0.40" port="514" protocol="tcp"
+           template="RSYSLOG_SyslogProtocol23Format"
            action.resumeRetryCount="100"
            queue.type="linkedList" queue.size="10000")
 ```
 Then restart: `sudo systemctl restart rsyslog`.
+
+The `template` line sends RFC 5424 messages, which include the time zone. If a device can only send the old format, set `VL_SYSLOG_TIMEZONE` in `.env` to that device's zone.
+
+### 4. Verify the Clock
+Do this on every node. A wrong time zone does not raise an error.
+```bash
+logger -t clockprobe "probe" && sleep 3 && date -u +%FT%TZ
+curl -s http://10.0.0.40:9428/select/logsql/query \
+  --data-urlencode 'query=app_name:clockprobe | sort by (_time) desc | limit 1 | fields _time, hostname'
+```
+The two times must match within a few seconds.
+
+> **Lesson from operation:** a log store running in UTC received local-time messages without a zone. Most hosts were stamped 7 hours in the future, so every "last 5 minutes" query returned events from 7 hours earlier, and automation reacted to old incidents. A flag that accepts future timestamps (`-futureRetention`) had hidden the symptom.
+>
+> After restarting the log store, check every sender again. Some `rsyslog` clients kept a half-closed connection (`CLOSE-WAIT` in `ss -tn`) and stopped sending without an error until `rsyslog` was restarted.

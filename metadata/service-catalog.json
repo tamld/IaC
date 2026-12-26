@@ -270,7 +270,7 @@
           "environment_keys": []
         },
         "victorialogs": {
-          "image": "victoriametrics/victoria-logs:v0.34.0",
+          "image": "victoriametrics/victoria-logs:v1.54.0",
           "restart": "unless-stopped",
           "ports": [
             "${VL_HTTP_PORT:-9428}:9428",
@@ -381,7 +381,7 @@
       "path": "Docker/traefik/docker-compose.yml",
       "services": {
         "traefik": {
-          "image": "traefik:v3.0",
+          "image": "traefik:v3.7.23",
           "restart": "unless-stopped",
           "ports": [
             "80:80",
@@ -393,7 +393,8 @@
           "volumes_count": 5,
           "environment_keys": [
             "CF_API_EMAIL",
-            "CF_API_KEY"
+            "CF_API_KEY",
+            "CROWDSEC_LAPI_KEY"
           ]
         }
       }
