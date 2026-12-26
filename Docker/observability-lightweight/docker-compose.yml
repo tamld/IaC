@@ -24,7 +24,7 @@ services:
       retries: 3
 
   victorialogs:
-    image: victoriametrics/victoria-logs:v0.34.0
+    image: victoriametrics/victoria-logs:v1.54.0
     container_name: victorialogs
     restart: unless-stopped
     security_opt:
@@ -35,6 +35,8 @@ services:
       - "-httpListenAddr=:9428"
       - "-syslog.listenAddr.tcp=:514"
       - "-syslog.listenAddr.udp=:514"
+      # Applies to RFC 3164 messages, which carry no time zone
+      - "-syslog.timezone=${VL_SYSLOG_TIMEZONE:-UTC}"
     volumes:
       - ./vlogs-data:/vlogs-data
     ports:
@@ -43,11 +45,7 @@ services:
       - "${VL_SYSLOG_PORT:-514}:514/udp"
     networks:
       - monitoring-net
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9428/health"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
+    # The image has no shell or wget, so probe /health from outside (for example Uptime Kuma).
 
   grafana:
     image: grafana/grafana-oss:11.2.0
