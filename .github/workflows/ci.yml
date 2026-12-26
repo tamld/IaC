@@ -38,38 +38,17 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Scan for Sensitive Patterns
+      - name: Install gitleaks
+        env:
+          VERSION: "8.30.1"
+          SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
         run: |
-          echo "🔍 Scanning repository for private infrastructure leakage..."
-          VIOLATIONS=0
+          curl -fsSL -o /tmp/gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "${SHA256}  /tmp/gitleaks.tgz" | sha256sum -c -
+          sudo tar -xzf /tmp/gitleaks.tgz -C /usr/local/bin gitleaks
 
-          # Check for internal domains
-          if grep -rnE "labs4it\.dev" --exclude-dir=".git" --exclude-dir=".github" --exclude-dir=".githooks" .; then
-            echo "❌ DLP Violation: Found internal domain labs4it.dev"
-            VIOLATIONS=$((VIOLATIONS + 1))
-          fi
+      - name: Test the leak gate itself
+        run: bash tools/dlp_scan_test.sh
 
-          # Check for internal LAN subnets
-          if grep -rnE "192\.168\.10\." --exclude-dir=".git" --exclude-dir=".github" --exclude-dir=".githooks" .; then
-            echo "❌ DLP Violation: Found internal subnet 192.168.10.x"
-            VIOLATIONS=$((VIOLATIONS + 1))
-          fi
-
-          # Check for private VMID patterns
-          if grep -rnE "\bCT[0-9]{3}\b" --exclude-dir=".git" --exclude-dir=".github" --exclude-dir=".githooks" .; then
-            echo "❌ DLP Violation: Found internal container VMID CTxxx"
-            VIOLATIONS=$((VIOLATIONS + 1))
-          fi
-
-          # Check for private project codenames
-          if grep -rnE "\b(Xoai|Dynacat|Orca)\b" --exclude-dir=".git" --exclude-dir=".github" --exclude-dir=".githooks" .; then
-            echo "❌ DLP Violation: Found private codename"
-            VIOLATIONS=$((VIOLATIONS + 1))
-          fi
-
-          if [ "$VIOLATIONS" -gt 0 ]; then
-            echo "🚨 CI BLOCKED: Found $VIOLATIONS DLP leakage violation(s)!"
-            exit 1
-          fi
-
-          echo "✅ DLP Security Scan Passed: Zero leaks detected."
+      - name: Scan the tree
+        run: bash tools/dlp_scan.sh --tree
