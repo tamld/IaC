@@ -4,6 +4,17 @@
 
 ---
 
+## ⚠️ Status: Reference Design, Not a Running Service
+
+| Part | In this folder |
+|---|---|
+| SBOM matching, signed single-use approval with expiry | Implemented and self-tested |
+| CTI feed polling, log forensics, CrowdSec bans, pull requests, Telegram delivery, health loops | Design only |
+
+**Lesson from operation:** earlier versions returned `APPLIED_SUCCESS` after an approval although nothing was executed, and reported `0` past matches although no log search ran. The private counterpart was retired for that reason. An approval now returns `APPROVED_NOT_EXECUTED` until you supply an executor that checks its own effect.
+
+---
+
 ## 📌 Architecture Overview
 
 The **Autonomous SRE Butler** pattern transforms reactive homelab maintenance into an intelligent, closed-loop resilience system:
@@ -45,20 +56,12 @@ The **Autonomous SRE Butler** pattern transforms reactive homelab maintenance in
    python threat_engine.py
    ```
 
-4. **Install as Systemd Service**:
-   ```ini
-   [Unit]
-   Description=Autonomous Homelab SRE Butler Daemon
-   After=network.target
+4. **Connect Your Own Executor**:
+   ```python
+   def ban(proposal):
+       # Call your CrowdSec API here, then read the decision back.
+       # Return True only when the decision is really present.
+       ...
 
-   [Service]
-   Type=simple
-   User=butler
-   WorkingDirectory=/opt/butler
-   ExecStart=/opt/butler/venv/bin/python threat_engine.py
-   Restart=always
-   RestartSec=10
-
-   [Install]
-   WantedBy=multi-user.target
+   engine.verify_and_execute_callback(proposal, signature, True, time.time(), executor=ban)
    ```

@@ -250,7 +250,7 @@ IaC/
 
 | Stack / Technology | Lifecycle Status | Architectural Evolution & Hardening Rationale | Successor / Recommended Choice |
 |:---|:---:|:---|:---|
-| **[Autonomous SRE Butler](Proxmox/sre-butler/)** | 🟢 `[ACTIVE PROD]` | **Replaces manual triage**: In-situ 60s health loop, Telegram HMAC cards, VictoriaLogs LogSQL CTI hunt. | **Current Production Standard** |
+| **[Autonomous SRE Butler](Proxmox/sre-butler/)** | 🟡 `[REFERENCE]` | **Design with a tested approval core**: SBOM matching and signed single-use approvals. Feeds, forensics, and enforcement are not included. | Bring your own executor |
 | **[Dual-Tier Identity IAM](Docker/dual-tier-iam/)** | 🟢 `[ACTIVE PROD]` | **ADR-028 Dual-Tier**: WebAuthn Passkeys for Admin/OIDC (Pocket ID) + ForwardAuth for Web Apps (Authelia). | **Current Production Standard** |
 | **[GitOps Reconciler](Proxmox/gitops-reconciler/)** | 🟢 `[ACTIVE PROD]` | **Zero-Spam FSM Engine**: Reconciles drift every 15m with Age Zero-Knowledge encryption & SHA-256 caching. | **Current Production Standard** |
 | **[Observability Suite](Docker/observability-lightweight/)** | 🟢 `[ACTIVE PROD]` | **Replaced heavy Prometheus+Loki**: Saves 85% RAM (~180MB footprint) on Mini PCs using VictoriaMetrics + VictoriaLogs. | **Current Production Standard** |

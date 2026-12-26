@@ -3,9 +3,9 @@
   "description": "Homelab SSoT Dependency Topology DAG for Semantic Incident Triage (Sanitized Template)",
   "services": {
     "vault.example.com": {
-      "vmid": 117,
+      "vmid": 208,
       "name": "svc-vaultwarden",
-      "service_url": "http://192.168.1.38:8080",
+      "service_url": "http://10.0.0.18:8080",
       "middlewares": ["secure-headers"],
       "dependencies": ["traefik", "sqlite", "zfs"],
       "criticality": "protected",
@@ -13,9 +13,9 @@
       "common_failure_modes": ["sqlite_locked", "io_timeout", "upstream_hang"]
     },
     "git.example.com": {
-      "vmid": 118,
+      "vmid": 207,
       "name": "svc-gitea",
-      "service_url": "http://192.168.1.39:3000",
+      "service_url": "http://10.0.0.17:3000",
       "middlewares": ["chain-public-service"],
       "dependencies": ["traefik", "pocket-id", "postgres"],
       "criticality": "safe",
@@ -23,9 +23,9 @@
       "common_failure_modes": ["db_connection_exhausted", "git_hook_timeout"]
     },
     "uptime.example.com": {
-      "vmid": 100,
+      "vmid": 201,
       "name": "svc-uptime",
-      "service_url": "http://192.168.1.22:3001",
+      "service_url": "http://10.0.0.11:3001",
       "middlewares": ["secure-headers"],
       "dependencies": ["traefik", "sqlite"],
       "criticality": "safe",
