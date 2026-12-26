@@ -5,9 +5,16 @@
 # ==============================================================================
 set -euo pipefail
 
+# Cron runs with PATH=/usr/bin:/bin, but pct lives in /usr/sbin.
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+for tool in pct git age sha256sum; do
+    command -v "$tool" >/dev/null || { echo "[FAILED] missing command: $tool" >&2; exit 1; }
+done
+FAILED=0
+
 # Configuration
-GITOPS_DIR="${GITOPS_DIR:-/opt/gitops/homelab-fleet-gitops}"
-CONTAINER_LIST="${CONTAINER_LIST:-100 101 105 110 115 118 121}"
+GITOPS_DIR="${GITOPS_DIR:-/opt/gitops/fleet}"
+CONTAINER_LIST="${CONTAINER_LIST:-201 202 203}"
 AGE_RECIPIENT="${AGE_RECIPIENT:-age1examplepublickeyhere000000000000000000000000000000000000000000}"
 SECRETS_FILE="${SECRETS_FILE:-/etc/homelab/secrets.env}"
 GIT_REMOTE="${GIT_REMOTE:-origin}"
@@ -18,11 +25,18 @@ echo "=== [GITOPS FLEET RECONCILIATION LOOP STARTING] ==="
 # 1. Pull Container Configs & Services
 for vmid in $CONTAINER_LIST; do
     if pct status "$vmid" &>/dev/null; then
-        echo "--> Inspecting CT$vmid..."
+        echo "--> Inspecting container $vmid..."
         target_dir="$GITOPS_DIR/services/ct$vmid"
         mkdir -p "$target_dir"
         # Example: Pull application configs or compose files
-        pct pull "$vmid" /etc/environment "$target_dir/environment" 2>/dev/null || true
+        # Never hide a failed copy: a stale file looks exactly like "no drift".
+        if ! pct pull "$vmid" /etc/environment "$target_dir/environment"; then
+            echo "[FAILED] container $vmid: /etc/environment was not copied" >&2
+            FAILED=$((FAILED + 1))
+        fi
+    else
+        echo "[FAILED] container $vmid: not found" >&2
+        FAILED=$((FAILED + 1))
     fi
 done
 
@@ -55,8 +69,13 @@ if [ -n "$DIRTY_STATUS" ]; then
     git commit -m "fleet-sync: reconcile configuration drift"
     git push "$GIT_REMOTE" "$GIT_BRANCH"
     echo "[SYNCED] Fleet changes committed and pushed!"
-else
+elif [ "$FAILED" -eq 0 ]; then
     echo "[SYNCED] Desired state matches observed state (0 drift)."
+fi
+
+if [ "$FAILED" -gt 0 ]; then
+    echo "[INCOMPLETE] $FAILED source(s) could not be read. The repository is NOT a full backup." >&2
+    exit 1
 fi
 
 echo "=== [GITOPS RECONCILIATION COMPLETED] ==="
