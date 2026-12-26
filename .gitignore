@@ -65,3 +65,6 @@ override.tf.json
 crash.log
 crash.*.log
 inventory.ini
+
+# Owner-specific leak patterns
+.dlp-denylist.local
