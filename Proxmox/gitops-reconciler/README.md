@@ -59,3 +59,20 @@ flowchart TD
    # /etc/cron.d/fleet-gitops
    */15 * * * * root /opt/gitops/fleet-sync.sh >> /var/log/fleet-sync.log 2>&1
    ```
+
+5. **Test It the Way Cron Runs It**:
+   ```bash
+   env -i PATH=/usr/bin:/bin HOME=/root /opt/gitops/fleet-sync.sh; echo "exit code: $?"
+   ```
+   A run from your own shell proves little, because your `PATH` is richer than cron's.
+
+---
+
+## ⚠️ Lesson from Operation: "0 Drift" Was Not a Backup
+
+An earlier version ended each copy with `2>/dev/null || true`. Under cron, `pct` was not in `PATH`, so every copy failed in silence. The log kept reporting "0 drift" while container files stayed weeks old.
+
+- Check for required commands at the start, and exit with an error when one is missing.
+- Count failed copies and return a non-zero code, so the scheduler can raise an alert.
+- Watch the age of the newest file per container, not only the exit code.
+- Pull only files without plaintext secrets. Encrypt the rest with Age before `git add`.
