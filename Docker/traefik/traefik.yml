@@ -42,14 +42,13 @@ certificatesResolvers:
   cloudflare:
     acme:
       email: "${CF_API_EMAIL}"       # Email for Let's Encrypt registration
-      storage: acme.json             # File to store obtained certificates
+      storage: /acme.json            # File to store obtained certificates
       dnsChallenge:
         provider: cloudflare         # Use Cloudflare DNS API for domain validation
         resolvers:
           - "1.1.1.1:53"             # Cloudflare DNS
           - "8.8.8.8:53"             # Google DNS (backup)
-        delayBeforeroot@pve:~/scripts# tree .
-        
+
 # Comment out static TLS certificate block to enable ACME certificate provisioning
 # tls:
 #   certificates:
@@ -66,3 +65,10 @@ providers:
   docker:
     endpoint: "unix:///var/run/docker.sock"
     exposedByDefault: false   # Only expose containers with traefik.enable=true label
+
+# CrowdSec bouncer used by dynamic/middlewares/crowdsec.yml
+experimental:
+  plugins:
+    crowdsec-bouncer:
+      moduleName: github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin
+      version: v1.8.5
