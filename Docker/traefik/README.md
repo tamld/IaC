@@ -57,6 +57,9 @@ Traefik is completely configured via Docker Labels. Follow this guide to expose 
 1. **Phase 1: The Traefik Boot**
    Start the Traefik router. Traefik *must* have access to `/var/run/docker.sock` to see the other containers in your host.
    ```bash
+   cp .env.example .env          # then fill in the values
+   docker network create proxy
+   mkdir -p data && touch data/acme.json && chmod 600 data/acme.json
    docker compose up -d
    ```
 

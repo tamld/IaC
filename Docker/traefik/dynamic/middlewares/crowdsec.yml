@@ -10,7 +10,8 @@ http:
           crowdsecLapiScheme: http
           crowdsecLapiHost: 10.0.0.101:8080
           crowdsecLapiKey: "{{env `CROWDSEC_LAPI_KEY`}}"
+          # Clients listed here skip CrowdSec completely. Never list whole private
+          # ranges: one compromised container would then be exempt. Add single
+          # administrator addresses only, for example 10.0.0.10/32.
           clientTrustedIps:
-            - 10.0.0.0/8
-            - 172.16.0.0/12
-            - 192.168.0.0/16
+            - 127.0.0.1/32
